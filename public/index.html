@@ -1,0 +1,913 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<title>Procurement Activity Board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: dark-green masthead, KPI strip, 10-stage pipeline you can click to filter, then the project register; detail opens in a side drawer. */
+:root{
+  --bg:#f4f7f5; --surface:#ffffff; --surface-2:#eaf1ed; --line:#d6e2db; --ink:#14231c; --muted:#5b6f65;
+  --brand:#14532d; --brand-2:#0f6e5c; --brand-ink:#ffffff; --accent:#c9a227;
+  --ok:#2e7d4f; --ok-bg:#dcefe3; --warn:#9a6a00; --warn-bg:#fbefc9; --bad:#b3261e; --bad-bg:#f8dcd9;
+  --hold:#5d6670; --hold-bg:#e5e8eb; --done:#0f6e5c; --done-bg:#d5ece6;
+  --rail:#dbe5df; --shadow:0 1px 2px rgba(20,35,28,.06),0 8px 24px rgba(20,35,28,.08);
+  --f-display:"Montserrat",system-ui,sans-serif; --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif; --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0d1612; --surface:#14201a; --surface-2:#1b2a22; --line:#27392f; --ink:#e4ede8; --muted:#94a89d;
+  --brand:#0f3d22; --brand-2:#3fb39b; --brand-ink:#eef6f1; --accent:#e0bb4a;
+  --ok:#6cc58f; --ok-bg:#1c3527; --warn:#e9be55; --warn-bg:#3a3018; --bad:#f08a80; --bad-bg:#3f1f1c;
+  --hold:#a3adb6; --hold-bg:#262d33; --done:#5fd0b6; --done-bg:#163631; --rail:#2a3c32; --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.35); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0d1612; --surface:#14201a; --surface-2:#1b2a22; --line:#27392f; --ink:#e4ede8; --muted:#94a89d;
+  --brand:#0f3d22; --brand-2:#3fb39b; --brand-ink:#eef6f1; --accent:#e0bb4a;
+  --ok:#6cc58f; --ok-bg:#1c3527; --warn:#e9be55; --warn-bg:#3a3018; --bad:#f08a80; --bad-bg:#3f1f1c;
+  --hold:#a3adb6; --hold-bg:#262d33; --done:#5fd0b6; --done-bg:#163631; --rail:#2a3c32; --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.35); color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.45}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--brand)}
+.wrap{max-width:1280px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.num{font-variant-numeric:tabular-nums}
+
+/* Masthead */
+.mast{background:var(--brand);color:var(--brand-ink)}
+.mast .wrap{padding-block:22px 20px;display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between}
+.mast h1{font-family:var(--f-display);font-weight:800;font-size:clamp(22px,3vw,30px);letter-spacing:-.01em;margin:4px 0 0;text-wrap:balance}
+.eyebrow{font-size:11px;letter-spacing:.12em;text-transform:uppercase;opacity:.8;font-weight:600}
+.mast .meta{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:12px;opacity:.92}
+.live{display:inline-flex;align-items:center;gap:6px}
+.dot{width:8px;height:8px;border-radius:50%;background:#7fe0a8;box-shadow:0 0 0 3px rgba(127,224,168,.25)}
+.dot.off{background:#c9c9c9;box-shadow:none}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 14px;font-weight:600;font-size:13px}
+.btn:hover{border-color:var(--brand-2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#1d1600}
+.btn.primary:hover{filter:brightness(1.05)}
+.btn.ghost{background:transparent;color:inherit;border-color:rgba(255,255,255,.35)}
+.btn.danger{color:var(--bad);border-color:var(--bad)}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+
+/* Banner */
+.banner{margin-top:16px;border:1px dashed var(--accent);background:var(--surface);border-radius:10px;padding:10px 14px;font-size:13px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.banner b{color:var(--warn)}
+
+/* KPIs */
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:20px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-width:0}
+.kpi .l{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+.kpi .v{font-family:var(--f-display);font-weight:700;font-size:28px;margin-top:4px;font-variant-numeric:tabular-nums;line-height:1.1}
+.kpi .s{font-size:12px;color:var(--muted);margin-top:2px}
+.kpi.alert .v{color:var(--bad)}
+.kpi.warn .v{color:var(--warn)}
+@media (max-width:900px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi:first-child{grid-column:1/-1}}
+
+/* Pipeline */
+.sec-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:28px 0 10px}
+.sec-h h2{font-family:var(--f-display);font-size:16px;font-weight:700;margin:0}
+.sec-h .hint{font-size:12px;color:var(--muted)}
+.pipe-scroll{overflow-x:auto;padding-bottom:4px}
+.pipe{display:grid;grid-template-columns:repeat(10,minmax(104px,1fr));gap:6px;min-width:1080px}
+.stage{position:relative;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 10px 12px;display:flex;flex-direction:column;gap:2px;min-height:96px}
+.stage:hover{border-color:var(--brand-2)}
+.stage.sel{border-color:var(--brand-2);box-shadow:inset 0 0 0 1px var(--brand-2);background:var(--surface-2)}
+.stage .no{font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+.stage .nm{font-weight:600;font-size:12.5px;line-height:1.25}
+.stage .ct{font-family:var(--f-display);font-weight:700;font-size:24px;margin-top:auto;font-variant-numeric:tabular-nums}
+.stage .vl{font-size:11px;color:var(--muted)}
+.stage .flag{position:absolute;top:8px;right:8px;font-size:10px;font-weight:700;background:var(--bad-bg);color:var(--bad);border-radius:99px;padding:1px 7px}
+.stage .bar{position:absolute;left:0;right:0;bottom:0;height:4px;border-radius:0 0 10px 10px;background:var(--rail);overflow:hidden}
+.stage .bar i{display:block;height:100%;background:var(--brand-2)}
+
+/* Toolbar */
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:26px 0 10px}
+.tools .search{flex:1 1 240px;min-width:0;position:relative}
+.tools input[type=search]{width:100%;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:9px 12px}
+.tools select{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 10px;max-width:100%}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:5px 10px;font-size:12px}
+.chip button{border:0;background:none;padding:0;font-size:14px;line-height:1;color:var(--muted)}
+.count{font-size:12px;color:var(--muted);margin-left:auto}
+
+/* Register */
+.reg{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:40px}
+.rhead,.row{display:grid;grid-template-columns:minmax(0,2.3fr) minmax(0,1.9fr) minmax(0,1.5fr) minmax(0,.8fr) minmax(0,.9fr);gap:16px;align-items:center;padding:12px 16px}
+.rhead{background:var(--surface-2);font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600;padding-block:9px}
+.rhead button{border:0;background:none;padding:0;font:inherit;color:inherit;text-transform:inherit;letter-spacing:inherit}
+.rhead button[aria-sort]::after{content:" ↓"}
+.row{border-top:1px solid var(--line);cursor:pointer;text-align:left;width:100%;background:none;border-left:0;border-right:0;border-bottom:0;border-radius:0}
+.row:hover{background:var(--surface-2)}
+.row .ref{font-family:var(--f-mono);font-size:11.5px;color:var(--muted)}
+.row .tt{font-weight:600;font-size:14px;line-height:1.3;margin:1px 0 3px;overflow-wrap:anywhere}
+.row .sub{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.rail{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin-bottom:6px}
+.rail i{height:7px;border-radius:2px;background:var(--rail)}
+.rail i.past{background:var(--brand-2);opacity:.55}
+.rail i.cur{opacity:1}
+.rail i.cur.on{background:var(--ok)} .rail i.cur.watch{background:var(--warn)} .rail i.cur.late{background:var(--bad)} .rail i.cur.hold{background:var(--hold)} .rail i.cur.done{background:var(--done)} .rail i.cur.cancel{background:var(--hold)}
+.stg{font-size:12.5px;font-weight:600}
+.stg small{font-weight:400;color:var(--muted)}
+.pill{display:inline-flex;align-items:center;gap:5px;border-radius:99px;padding:2px 9px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.pill.on{background:var(--ok-bg);color:var(--ok)} .pill.watch{background:var(--warn-bg);color:var(--warn)} .pill.late{background:var(--bad-bg);color:var(--bad)}
+.pill.hold{background:var(--hold-bg);color:var(--hold)} .pill.done{background:var(--done-bg);color:var(--done)} .pill.cancel{background:var(--hold-bg);color:var(--hold);text-decoration:line-through}
+.tag{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;border-radius:4px;padding:1px 6px;margin-left:4px}
+.tag.overdue{background:var(--bad-bg);color:var(--bad)} .tag.stale{background:var(--warn-bg);color:var(--warn)} .tag.ex{background:var(--surface-2);color:var(--muted)}
+.wait{font-size:12px;margin-top:5px;color:var(--ink);overflow-wrap:anywhere}
+.wait span{color:var(--muted)}
+.val{font-family:var(--f-mono);font-size:13px;font-variant-numeric:tabular-nums}
+.upd{font-size:12px;color:var(--muted)}
+.upd b{color:var(--ink);font-weight:500;display:block}
+.empty{padding:40px 20px;text-align:center;color:var(--muted)}
+.empty h3{font-family:var(--f-display);color:var(--ink);margin:0 0 6px;font-size:17px}
+.empty .acts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.lbl-m{display:none;font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+@media (max-width:860px){
+  .rhead{display:none}
+  .row{grid-template-columns:minmax(0,1fr) auto;gap:10px 14px}
+  .row .c-title{grid-column:1/-1}
+  .row .c-stage{grid-column:1/-1}
+  .row .c-health{grid-column:1/-1}
+  .lbl-m{display:block}
+}
+
+/* Drawer */
+.scrim{position:fixed;inset:0;background:rgba(8,16,12,.45);z-index:40}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(560px,100%);background:var(--surface);z-index:41;box-shadow:var(--shadow);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);padding-right:env(safe-area-inset-right,0px)}
+.dh{padding:18px 20px 14px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
+.dh h2{font-family:var(--f-display);font-size:18px;margin:2px 0 6px;line-height:1.25;text-wrap:balance}
+.xbtn{border:1px solid var(--line);background:var(--surface);border-radius:8px;width:34px;height:34px;flex:none;font-size:18px;line-height:1}
+.db{overflow-y:auto;padding:16px 20px 28px;display:flex;flex-direction:column;gap:22px}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
+.facts div{min-width:0}
+.facts dt{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+.facts dd{margin:2px 0 0;overflow-wrap:anywhere}
+.callout{background:var(--surface-2);border-radius:10px;padding:12px 14px;display:grid;gap:8px}
+.callout .k{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+h3.dsec{font-family:var(--f-display);font-size:13px;margin:0 0 8px;text-transform:uppercase;letter-spacing:.06em;color:var(--brand-2)}
+.tl{list-style:none;margin:0;padding:0}
+.tl li{display:grid;grid-template-columns:22px 1fr auto;gap:10px;padding:6px 0;position:relative}
+.tl li::before{content:"";position:absolute;left:10px;top:24px;bottom:-6px;width:2px;background:var(--rail)}
+.tl li:last-child::before{display:none}
+.tl .b{width:22px;height:22px;border-radius:50%;border:2px solid var(--rail);background:var(--surface);display:grid;place-items:center;font-size:10px;font-family:var(--f-mono);color:var(--muted);position:relative;z-index:1}
+.tl li.past .b{background:var(--brand-2);border-color:var(--brand-2);color:#fff}
+.tl li.cur .b{border-color:var(--brand-2);color:var(--brand-2);font-weight:700;box-shadow:0 0 0 3px var(--surface-2)}
+.tl .n{font-weight:600;font-size:13px}
+.tl .p{font-size:11.5px;color:var(--muted)}
+.tl .d{font-size:12px;color:var(--muted);font-family:var(--f-mono);white-space:nowrap}
+.tl li.future .n{color:var(--muted);font-weight:500}
+.log{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.log li{border-left:3px solid var(--line);padding:2px 0 2px 12px}
+.log .h{font-size:12px;color:var(--muted)}
+.log .t{margin-top:2px;overflow-wrap:anywhere;white-space:pre-wrap}
+form.f{display:grid;gap:12px}
+.f .g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:480px){.f .g2,.facts{grid-template-columns:1fr}}
+.f label{display:grid;gap:4px;font-size:12px;font-weight:600;color:var(--muted);min-width:0}
+.f input,.f select,.f textarea{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:9px 10px;font-weight:400;font-size:14px;width:100%;min-width:0}
+.f textarea{min-height:72px;resize:vertical}
+.f .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.f .err{color:var(--bad);font-size:12px}
+.confirm{border:1px solid var(--bad);border-radius:10px;padding:12px;display:grid;gap:8px;background:var(--bad-bg)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:13px;z-index:60;box-shadow:var(--shadow);max-width:calc(100% - 32px)}
+.ro{font-size:12px;color:var(--muted);background:var(--surface-2);border-radius:8px;padding:10px 12px}
+.blk{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 16px;display:grid;gap:6px}
+.blk .none{color:var(--muted);font-size:13px;padding:4px 0}
+.brow{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,2fr) 36px;gap:12px;align-items:center;text-align:left;border:0;background:none;padding:5px 6px;border-radius:6px;width:100%}
+.brow:hover{background:var(--surface-2)}
+.brow.sel{background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--brand-2)}
+.brow .bn{font-size:13px;overflow-wrap:anywhere}
+.brow .bb{height:10px;border-radius:3px;background:var(--rail);overflow:hidden}
+.brow .bb i{display:block;height:100%;background:var(--bad);opacity:.75}
+.brow.nr .bb i{background:var(--hold)}
+.brow .bc{font-family:var(--f-mono);font-size:13px;text-align:right;font-variant-numeric:tabular-nums}
+.with{font-size:12px;margin-top:3px;overflow-wrap:anywhere}
+.with span{color:var(--muted)}
+.why{font-size:12px;margin-top:5px;overflow-wrap:anywhere}
+.why b{color:var(--bad);font-weight:600}
+.why.hold b{color:var(--hold)}
+.tl .o{font-size:11.5px;color:var(--ink);margin-top:1px}
+.f .hint{font-weight:400;font-size:11.5px;color:var(--muted)}
+.f .move{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:var(--surface-2);border-radius:8px;padding:10px 12px;font-size:13px}
+.roster{display:grid;gap:10px}
+.phl{margin-top:5px;display:grid;gap:3px}
+.phbar{display:flex;gap:2px;max-width:220px}
+.phbar i{flex:1;height:6px;border-radius:2px;background:var(--rail)}
+.phbar i.paid{background:var(--ok)} .phbar i.await{background:var(--warn)} .phbar i.ip{background:var(--brand-2);opacity:.45}
+.phl .pt{font-size:11.5px;color:var(--muted)}
+.phl .pt b{color:var(--ink);font-weight:600}
+.phs{display:grid;gap:8px}
+.ph{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.ph .pn{font-weight:600;overflow-wrap:anywhere}
+.ph .pv{font-family:var(--f-mono);font-size:13px;text-align:right}
+.ph .pm{grid-column:1/-1;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.ph .ps{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+.ptot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
+.ptot b{color:var(--ink)}
+.pcard{border:1px solid var(--line);border-radius:10px;padding:12px;display:grid;gap:10px;background:var(--surface)}
+.pcard .ph-h{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:600;font-size:13px;color:var(--brand-2)}
+.pcard .rm{border:0;background:none;color:var(--bad);font-size:12px;font-weight:600;padding:4px}
+.f .warn{color:var(--warn);font-size:12px}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--muted);margin-bottom:40px}
+@media (prefers-reduced-motion:no-preference){.drawer{animation:slide .18s ease-out}@keyframes slide{from{transform:translateX(24px);opacity:.6}to{transform:none;opacity:1}}}
+</style>
+
+<script src="/board-client.js"></script>
+</head>
+<body>
+<header class="mast">
+  <div class="wrap">
+    <div>
+      <div class="eyebrow">National Sugar Development Council · Procurement Department</div>
+      <h1>Procurement Activity Board</h1>
+    </div>
+    <div class="meta">
+      <span class="live"><span class="dot off" id="liveDot"></span><span id="liveTxt">Connecting…</span></span>
+      <button class="btn ghost" id="rosterBtn" hidden>Stage owners</button>
+      <button class="btn primary" id="addBtn" hidden>+ New project</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="banner" id="exBanner" hidden>
+    <span><b>Example projects.</b> These illustrate the board and are not saved. Real projects appear here as officers add them.</span>
+    <button class="btn" id="exHide">Hide examples</button>
+  </div>
+
+  <section class="kpis" id="kpis" aria-label="Summary"></section>
+
+  <div class="sec-h">
+    <h2>Where projects are in the procurement cycle</h2>
+    <span class="hint">Stages follow the approved Procurement SOPs. Tap a stage to filter the register.</span>
+  </div>
+  <div class="pipe-scroll"><div class="pipe" id="pipe"></div></div>
+
+  <div class="sec-h">
+    <h2>What is holding projects up</h2>
+    <span class="hint">Reasons given by officers for projects at risk, delayed or on hold. Tap a reason to filter.</span>
+  </div>
+  <div class="blk" id="blk"></div>
+
+  <div class="tools">
+    <div class="search"><input type="search" id="q" placeholder="Search title, reference, department or responsible officer" aria-label="Search projects"></div>
+    <select id="fHealth" aria-label="Filter by status">
+      <option value="active">All active</option>
+      <option value="attention">Needs attention</option>
+      <option value="awaitpay">Phase awaiting payment</option>
+      <option value="on">On track</option>
+      <option value="watch">At risk</option>
+      <option value="late">Delayed</option>
+      <option value="hold">On hold</option>
+      <option value="done">Completed</option>
+      <option value="cancel">Cancelled</option>
+      <option value="all">All projects</option>
+    </select>
+    <select id="fDept" aria-label="Filter by user department"></select>
+    <select id="fCat" aria-label="Filter by category"></select>
+    <span id="stageChip"></span>
+    <span class="count" id="count"></span>
+  </div>
+
+  <section class="reg" aria-label="Project register">
+    <div class="rhead">
+      <button data-sort="title">Project</button>
+      <button data-sort="stage">Stage</button>
+      <button data-sort="health">Status &amp; awaiting</button>
+      <button data-sort="value">Value</button>
+      <button data-sort="updated">Last update</button>
+    </div>
+    <div id="rows"></div>
+  </section>
+
+  <div class="legend">
+    <span class="pill on">On track</span><span class="pill watch">At risk</span><span class="pill late">Delayed</span><span class="pill hold">On hold</span><span class="pill done">Completed</span>
+    <span><span class="tag overdue">Overdue</span> stage target date has passed</span>
+    <span><span class="tag stale">No update 14d+</span> officer has not updated in two weeks</span>
+  </div>
+</main>
+
+<div id="drawerRoot"></div>
+<div id="toastRoot"></div>
+
+<script>
+(() => {
+const STAGES = [
+  {k:"plan",   n:"Planning & Needs",              s:"Planning",        sop:"PROC-PPM-001 to 005", d:"In the Annual Procurement Plan; needs consolidated, market research and engineer's estimate done, method approved."},
+  {k:"specs",  n:"Specifications & Tender Docs",  s:"Specs & Docs",    sop:"PROC-STM-001, 002",   d:"Specification, BOQ or TOR approved; tender pack compiled and reviewed."},
+  {k:"advert", n:"Advertised",                    s:"Advertised",      sop:"PROC-STM-003, 004",   d:"Tender advertised, clarifications managed, prequalification where required."},
+  {k:"open",   n:"Bid Opening",                   s:"Bid Opening",     sop:"PROC-STM-005",        d:"Bids received, secured and opened publicly."},
+  {k:"eval",   n:"Bid Evaluation",                s:"Evaluation",      sop:"PROC-BEA-001, 002",   d:"Sub-committee constituted; preliminary, technical, financial and post-qualification evaluation."},
+  {k:"tb",     n:"Tenders Board",                 s:"Tenders Board",   sop:"PROC-BEA-003",        d:"Bid Evaluation Report and award recommendation before the Tenders Board."},
+  {k:"clear",  n:"BPP / Higher Approval",         s:"Approvals",       sop:"PROC-PPM-006, BEA-004, BEA-007", d:"BPP No Objection or QA clearance; Ministerial Tenders Board or FEC above threshold."},
+  {k:"award",  n:"Award & Contract",              s:"Award & Contract",sop:"PROC-BEA-005, CM-001", d:"Letter of Award, standstill period, contract signed with performance bond."},
+  {k:"exec",   n:"Contract Execution",            s:"Execution",       sop:"PROC-CM-002 to 005",  d:"Mobilisation, milestone monitoring, payments and any variations."},
+  {k:"close",  n:"Completion & Close-out",        s:"Close-out",       sop:"PROC-CM-007, CM-006", d:"Completion certified, final payment made, file archived."}
+];
+const HEALTH = {on:"On track", watch:"At risk", late:"Delayed", hold:"On hold", done:"Completed", cancel:"Cancelled"};
+const HEALTH_RANK = {late:0, watch:1, hold:2, on:3, done:4, cancel:5};
+const DEPTS = ["PDES","SPM","Finance & Accounts","HR & General Services","Corporate Affairs","Procurement","NSI","Executive Secretary's Office","Kano Zonal Office","Yola Zonal Office","Lagos Liaison Office"];
+const CATS = ["Goods","Works","Services"];
+const METHODS = ["Open Competitive Bidding","Selective / Restricted Tendering","Request for Quotation","Direct Procurement (Sole Source)","Emergency Procurement","Consultancy (QCBS / QBS)","Framework Call-off"];
+const STALE_DAYS = 14;
+// Why a project is at risk, delayed or on hold. Officers must pick one when they set those statuses.
+const REASONS = [
+  {k:"int_appr",  n:"Awaiting internal approval"},
+  {k:"ext_appr",  n:"Awaiting BPP / external approval"},
+  {k:"tb",        n:"Tenders Board not yet sitting"},
+  {k:"funds",     n:"Funding or budget release"},
+  {k:"user",      n:"Awaiting user department input"},
+  {k:"bidder",    n:"Bidder or contractor issue"},
+  {k:"complaint", n:"Complaint or review"},
+  {k:"docs",      n:"Documents incomplete or queried"},
+  {k:"officer",   n:"Responsible officer unavailable"},
+  {k:"other",     n:"Other"}
+];
+const REASON = Object.fromEntries(REASONS.map(r => [r.k, r.n]));
+const NEEDS_REASON = h => h === "watch" || h === "late" || h === "hold";
+// Suggested office for each stage, shown as a hint until Procurement sets its own in "Stage owners".
+const OFFICE_HINT = {plan:"Head, Procurement Planning", specs:"Head, Solicitation & Tendering", advert:"Head, Solicitation & Tendering", open:"Secretary, Bid Opening", eval:"Chair, Bid Evaluation Sub-Committee", tb:"Secretary, Tenders Board", clear:"Head, Bid Evaluation & Award", award:"Head, Contract Management", exec:"Contract Manager", close:"Head, Contract Management"};
+
+const $ = s => document.querySelector(s);
+const el = (tag, attrs = {}, ...kids) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === "class") e.className = v;
+    else if (k === "text") e.textContent = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const k of kids.flat()) if (k != null && k !== false) e.append(k.nodeType ? k : document.createTextNode(String(k)));
+  return e;
+};
+const store = {get(k){try{return JSON.parse(localStorage.getItem("pab:"+k))}catch(e){return null}}, set(k,v){try{localStorage.setItem("pab:"+k,JSON.stringify(v))}catch(e){}}};
+
+// ---- dates & money
+const todayISO = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset()*60000).toISOString().slice(0,10); };
+const dayNum = iso => { if (!iso) return null; const [y,m,d] = iso.slice(0,10).split("-").map(Number); return Date.UTC(y, m-1, d)/864e5; };
+const daysSince = iso => iso ? Math.max(0, Math.round(dayNum(todayISO()) - dayNum(iso))) : null;
+const fmtDate = iso => { if (!iso) return "—"; const [y,m,d] = iso.slice(0,10).split("-").map(Number); return new Date(Date.UTC(y,m-1,d)).toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric",timeZone:"UTC"}); };
+const ago = ms => { if (!ms) return "—"; const d = Math.floor((Date.now()-ms)/864e5); if (d <= 0) { const h = Math.floor((Date.now()-ms)/36e5); return h <= 0 ? "just now" : h + "h ago"; } return d === 1 ? "yesterday" : d + " days ago"; };
+const naira = v => { v = Number(v)||0; if (!v) return "—"; if (v >= 1e9) return "₦" + (v/1e9).toFixed(v>=1e10?1:2).replace(/\.?0+$/,"") + "bn"; if (v >= 1e6) return "₦" + (v/1e6).toFixed(1).replace(/\.0$/,"") + "m"; return "₦" + v.toLocaleString("en-NG"); };
+
+// ---- state
+let projects = [];          // live rows from db [{id, ...data}]
+let examples = [];          // in-memory examples, never written
+let showExamples = false;
+let db = null, user = null, canWrite = false, canDelete = false, myId = null;
+let live = false, signedOut = false;
+let names = {};
+let roster = {};            // shared default responsible officer per stage, from db config/roster
+const ui = Object.assign({q:"", health:"active", dept:"", cat:"", stage:null, reason:null, sort:"updated"}, store.get("ui") || {});
+ui.stage = null; ui.reason = null;
+const ownerFor = i => roster[STAGES[i]?.k] || "";
+const holderOf = p => p.holder || ((p.holders || {})[STAGES[p.stage]?.k]) || "";
+let openId = null, drawerMode = null, drawerDirty = false;
+
+function data() { return projects.length ? projects : (showExamples ? examples : []); }
+const isActive = p => p.health !== "done" && p.health !== "cancel";
+const isOverdue = p => isActive(p) && p.health !== "hold" && p.target && dayNum(p.target) < dayNum(todayISO());
+const isStale = p => isActive(p) && p.updatedAt && (Date.now() - p.updatedAt) > STALE_DAYS*864e5;
+const needsAttention = p => isActive(p) && (p.health === "watch" || p.health === "late" || isOverdue(p));
+// ---- phases & payments: a contract delivered and paid in phases is only Completed when every phase is done and paid
+const PH_WORK = {ns:"Not started", ip:"In progress", done:"Completed"};
+const phasesOf = p => Array.isArray(p.phases) ? p.phases.filter(ph => ph && typeof ph === "object") : [];
+const num = v => Number(v) || 0;
+const phPaid = ph => num(ph.value) > 0 ? num(ph.paid) >= num(ph.value) : num(ph.paid) > 0;
+const phState = ph => ph.work === "done" ? (phPaid(ph) ? "paid" : "await") : ph.work === "ip" ? "ip" : "ns";
+const phSum = p => { const ph = phasesOf(p); return {n: ph.length, done: ph.filter(x => x.work === "done").length, paidFull: ph.filter(phPaid).length, await: ph.filter(x => phState(x) === "await").length,
+  paid: ph.reduce((a,x) => a + num(x.paid), 0), value: ph.reduce((a,x) => a + num(x.value), 0), cur: ph.findIndex(x => x.work !== "done"), allDone: ph.length > 0 && ph.every(x => x.work === "done"), allPaid: ph.length > 0 && ph.every(phPaid)}; };
+const awaitingPay = p => isActive(p) && phSum(p).await > 0;
+const isBlocked = p => isActive(p) && (NEEDS_REASON(p.health) || isOverdue(p));
+const stageEntered = p => (p.stageDates || {})[STAGES[p.stage]?.k];
+
+function filtered() {
+  const q = ui.q.trim().toLowerCase();
+  let rows = data().filter(p => {
+    if (ui.health === "active" && !isActive(p)) return false;
+    if (ui.health === "attention" && !needsAttention(p)) return false;
+    if (ui.health === "awaitpay" && !awaitingPay(p)) return false;
+    if (!["active","attention","awaitpay","all"].includes(ui.health) && p.health !== ui.health) return false;
+    if (ui.dept && p.dept !== ui.dept) return false;
+    if (ui.cat && p.category !== ui.cat) return false;
+    if (ui.stage != null && p.stage !== ui.stage) return false;
+    if (ui.reason != null && !(isBlocked(p) && (p.delayReason || "none") === ui.reason)) return false;
+    if (q && ![p.title,p.ref,p.dept,p.officer,holderOf(p),p.awaiting,p.method,REASON[p.delayReason],p.delayDetail].join(" ").toLowerCase().includes(q)) return false;
+    return true;
+  });
+  const by = {
+    updated: (a,b) => (b.updatedAt||0) - (a.updatedAt||0),
+    value: (a,b) => (b.value||0) - (a.value||0),
+    stage: (a,b) => b.stage - a.stage || (daysSince(stageEntered(b))||0) - (daysSince(stageEntered(a))||0),
+    health: (a,b) => HEALTH_RANK[a.health] - HEALTH_RANK[b.health] || (isOverdue(b)?1:0) - (isOverdue(a)?1:0),
+    title: (a,b) => (a.title||"").localeCompare(b.title||"")
+  }[ui.sort] || (() => 0);
+  return rows.sort(by);
+}
+
+// ---- render
+function renderKpis() {
+  const all = data(), act = all.filter(isActive);
+  const val = act.reduce((s,p) => s + (Number(p.value)||0), 0);
+  const att = act.filter(needsAttention).length;
+  const contracted = act.filter(p => p.stage >= 7).length;
+  const awaitPh = act.reduce((a,p) => a + phSum(p).await, 0);
+  const paidAct = act.reduce((a,p) => a + phSum(p).paid, 0);
+  const stale = act.filter(isStale).length;
+  const done = all.filter(p => p.health === "done").length;
+  const k = (label, v, sub, cls) => el("div", {class:"kpi " + (cls||"")}, el("div",{class:"l",text:label}), el("div",{class:"v",text:v}), el("div",{class:"s",text:sub}));
+  $("#kpis").replaceChildren(
+    k("Active projects", act.length, done ? `${done} completed to date` : "in the procurement cycle"),
+    k("Active pipeline value", naira(val), paidAct ? `${naira(paidAct)} paid to date` : "estimated contract value"),
+    k("Need attention", att, "at risk, delayed or overdue", att ? "alert" : ""),
+    k("Awarded / in execution", contracted, awaitPh ? `${awaitPh} completed phase${awaitPh===1?"":"s"} awaiting payment` : "contract stage and beyond", awaitPh ? "warn" : ""),
+    k("No update in 14+ days", stale, "follow up with desk officer", stale ? "warn" : "")
+  );
+}
+function renderPipe() {
+  const act = data().filter(isActive);
+  const max = Math.max(1, ...STAGES.map((_,i) => act.filter(p => p.stage === i).length));
+  $("#pipe").replaceChildren(...STAGES.map((s,i) => {
+    const inS = act.filter(p => p.stage === i);
+    const flags = inS.filter(needsAttention).length;
+    const v = inS.reduce((a,p) => a + (Number(p.value)||0), 0);
+    return el("button", {class:"stage" + (ui.stage === i ? " sel" : ""), "aria-pressed": ui.stage === i ? "true" : "false", title: s.d + " (" + s.sop + ")", onclick:() => { ui.stage = ui.stage === i ? null : i; renderAll(); }},
+      el("span",{class:"no",text:String(i+1).padStart(2,"0")}),
+      el("span",{class:"nm",text:s.n}),
+      el("span",{class:"ct",text:inS.length}),
+      el("span",{class:"vl",text: v ? naira(v) : " "}),
+      flags ? el("span",{class:"flag",text:flags + " ⚑", title: flags + " need attention"}) : null,
+      el("span",{class:"bar"}, el("i",{style:`width:${inS.length/max*100}%`}))
+    );
+  }));
+}
+function renderBlockers() {
+  const blocked = data().filter(isBlocked);
+  const box = $("#blk");
+  if (!blocked.length) { box.replaceChildren(el("div",{class:"none",text: data().length ? "No project is flagged as at risk, delayed, on hold or overdue." : "Reasons for delay will appear here once projects are on the board."})); return; }
+  const counts = {};
+  for (const p of blocked) { const k = p.delayReason && REASON[p.delayReason] ? p.delayReason : "none"; counts[k] = (counts[k] || 0) + 1; }
+  const keys = Object.keys(counts).sort((a,b) => counts[b] - counts[a]);
+  const max = Math.max(...keys.map(k => counts[k]));
+  box.replaceChildren(...keys.map(k => el("button",{class:"brow" + (k === "none" ? " nr" : "") + (ui.reason === k ? " sel" : ""), "aria-pressed": ui.reason === k ? "true" : "false", onclick:() => { ui.reason = ui.reason === k ? null : k; ui.health = "all"; renderAll(); }},
+    el("span",{class:"bn",text: k === "none" ? "No reason recorded (overdue or not yet explained)" : REASON[k]}),
+    el("span",{class:"bb"}, el("i",{style:`width:${counts[k]/max*100}%`})),
+    el("span",{class:"bc",text:counts[k]}))));
+}
+function renderTools() {
+  const fill = (sel, label, opts, cur) => { sel.replaceChildren(el("option",{value:"",text:label}), ...opts.map(o => el("option",{value:o,text:o,selected:o===cur}))); };
+  fill($("#fDept"), "All departments", DEPTS, ui.dept);
+  fill($("#fCat"), "All categories", CATS, ui.cat);
+  $("#fHealth").value = ui.health; if ($("#q").value !== ui.q) $("#q").value = ui.q;
+  $("#stageChip").replaceChildren(
+    ui.stage == null ? "" : el("span",{class:"chip"}, "Stage: " + STAGES[ui.stage].n, el("button",{"aria-label":"Clear stage filter",text:"×",onclick:() => {ui.stage = null; renderAll();}})),
+    ui.reason == null ? "" : el("span",{class:"chip"}, "Reason: " + (ui.reason === "none" ? "not recorded" : REASON[ui.reason]), el("button",{"aria-label":"Clear reason filter",text:"×",onclick:() => {ui.reason = null; renderAll();}})));
+  document.querySelectorAll(".rhead button").forEach(b => b.toggleAttribute("aria-sort", b.dataset.sort === ui.sort));
+}
+function rail(p) {
+  return el("div",{class:"rail","aria-hidden":"true"}, STAGES.map((_,i) => el("i",{class: i < p.stage ? "past" : i === p.stage ? "cur " + p.health : ""})));
+}
+function phaseLine(p) {
+  const s = phSum(p); if (!s.n) return null;
+  const ph = phasesOf(p);
+  const cur = s.cur >= 0 ? ph.at(s.cur) : null;
+  const txt = s.allDone ? (s.allPaid ? `All ${s.n} phases completed and paid` : `All ${s.n} phases completed · ${s.await} awaiting payment`)
+    : `Phase ${s.cur+1} of ${s.n}${cur && cur.name ? " (" + cur.name + ")" : ""} ${cur && cur.work === "ip" ? "in progress" : "next"} · ${s.done} completed`;
+  return el("div",{class:"phl"},
+    el("div",{class:"phbar","aria-hidden":"true"}, ph.map(x => el("i",{class: phState(x), title: `${x.name || "Phase"}: ${PH_WORK[x.work] || "Not started"}${x.work === "done" ? (phPaid(x) ? ", paid" : ", awaiting payment") : ""}`}))),
+    el("div",{class:"pt"}, el("b",{text:txt}), s.value ? ` · ${naira(s.paid)} of ${naira(s.value)} paid` : ""));
+}
+function renderRows() {
+  const rows = filtered();
+  const total = data().length;
+  $("#count").textContent = total ? `${rows.length} of ${total} projects` : "";
+  const box = $("#rows");
+  if (!total) {
+    box.replaceChildren(el("div",{class:"empty"},
+      el("h3",{text: signedOut ? "Sign in to see the live board" : live ? "No projects on the board yet" : "Waiting for the board to connect"}),
+      el("div",{text: signedOut ? "Sign in with your access code to see the live board." : canWrite ? "Add each live procurement once. After that, update its stage as it moves and executives can see it here without calling you." : "Projects appear here as procurement officers add them."}),
+      el("div",{class:"acts"},
+        canWrite ? el("button",{class:"btn primary",text:"+ Add the first project",onclick:() => openDrawer(null,"new")}) : null,
+        el("button",{class:"btn",text:"Show example projects",onclick:() => { showExamples = true; renderAll(); }}))
+    ));
+    return;
+  }
+  if (!rows.length) { box.replaceChildren(el("div",{class:"empty"}, el("h3",{text:"No projects match these filters"}), el("button",{class:"btn",text:"Clear filters",onclick:() => { Object.assign(ui,{q:"",health:"all",dept:"",cat:"",stage:null}); renderAll(); }}))); return; }
+  box.replaceChildren(...rows.map(p => {
+    const st = STAGES[p.stage] || STAGES[0];
+    const dIn = daysSince(stageEntered(p));
+    return el("button",{class:"row",onclick:() => openDrawer(p.id,"view"),"aria-label":"Open " + (p.title||"project")},
+      el("div",{class:"c-title"},
+        el("div",{class:"ref"}, p.ref || "No reference", p._ex ? el("span",{class:"tag ex",text:"Example"}) : null),
+        el("div",{class:"tt",text:p.title || "Untitled"}),
+        el("div",{class:"sub",text:[p.dept, p.category, p.method].filter(Boolean).join(" · ")})),
+      el("div",{class:"c-stage"},
+        rail(p),
+        el("div",{class:"stg"}, `${p.stage+1}/10 · ${st.s} `, el("small",{text: dIn != null && isActive(p) ? `· ${dIn} day${dIn===1?"":"s"} in stage` : ""})),
+        isActive(p) ? el("div",{class:"with"}, el("span",{text:"With: "}), holderOf(p) || "not assigned") : null,
+        phaseLine(p)),
+      el("div",{class:"c-health"},
+        el("div",{}, el("span",{class:"pill " + p.health,text:HEALTH[p.health]}), isOverdue(p) ? el("span",{class:"tag overdue",text:"Overdue"}) : null, isStale(p) ? el("span",{class:"tag stale",text:"No update 14d+"}) : null),
+        isActive(p) && NEEDS_REASON(p.health) ? el("div",{class:"why" + (p.health === "hold" ? " hold" : "")}, el("b",{text: p.delayReason ? REASON[p.delayReason] : "Reason not recorded"}), p.delayDetail ? ": " + p.delayDetail : "") : null,
+        p.awaiting ? el("div",{class:"wait"}, el("span",{text:"Awaiting: "}), p.awaiting) : null),
+      el("div",{class:"c-val"}, el("span",{class:"lbl-m",text:"Value"}), el("span",{class:"val",text:naira(p.value)})),
+      el("div",{class:"c-upd upd"}, el("span",{class:"lbl-m",text:"Updated"}), el("b",{text:ago(p.updatedAt)}), p.officer ? "Desk officer: " + p.officer : "")
+    );
+  }));
+}
+function renderAll() {
+  store.set("ui", {q:ui.q, health:ui.health, dept:ui.dept, cat:ui.cat, sort:ui.sort});
+  $("#exBanner").hidden = !(showExamples && !projects.length);
+  $("#addBtn").hidden = !canWrite;
+  $("#rosterBtn").hidden = !canDelete;
+  renderKpis(); renderPipe(); renderBlockers(); renderTools(); renderRows();
+  if (openId && drawerMode === "view" && !drawerDirty) { const p = data().find(x => x.id === openId); if (p) renderDrawer(p); else closeDrawer(); }
+}
+
+// ---- drawer
+function closeDrawer() { drawerDirty = false; openId = null; drawerMode = null; $("#drawerRoot").replaceChildren(); document.body.style.overflow = ""; }
+function openDrawer(id, mode) { openId = id; drawerMode = mode; const p = id ? data().find(x => x.id === id) : null; renderDrawer(p); document.body.style.overflow = "hidden"; }
+function shell(head, body) {
+  const d = el("aside",{class:"drawer",role:"dialog","aria-modal":"true","aria-label":"Project detail"},
+    el("div",{class:"dh"}, el("div",{style:"min-width:0"}, head), el("button",{class:"xbtn","aria-label":"Close",text:"×",onclick:closeDrawer})),
+    el("div",{class:"db"}, body));
+  $("#drawerRoot").replaceChildren(el("div",{class:"scrim",onclick:closeDrawer}), d);
+  setTimeout(() => d.querySelector(".xbtn").focus({preventScroll:true}), 0);
+}
+function renderDrawer(p) {
+  drawerDirty = false;
+  if (drawerMode === "new" || drawerMode === "edit") return renderForm(p);
+  if (!p) return closeDrawer();
+  const st = STAGES[p.stage];
+  const head = [el("div",{class:"ref mono",style:"font-size:12px;color:var(--muted)"}, p.ref || "No reference", p._ex ? el("span",{class:"tag ex",text:"Example"}) : null),
+    el("h2",{text:p.title}),
+    el("div",{}, el("span",{class:"pill " + p.health,text:HEALTH[p.health]}), isOverdue(p) ? el("span",{class:"tag overdue",text:"Overdue"}) : null, isStale(p) ? el("span",{class:"tag stale",text:"No update 14d+"}) : null)];
+  const fact = (k,v) => el("div",{}, el("dt",{text:k}), el("dd",{text:v || "—"}));
+  const body = [];
+  body.push(el("div",{class:"callout"},
+    el("div",{}, el("div",{class:"k",text:"Current stage"}), el("div",{style:"font-weight:600"}, `${p.stage+1} of 10 · ${st.n}`), el("div",{style:"font-size:12px;color:var(--muted)",text:`${st.sop}. In stage since ${fmtDate(stageEntered(p))}` + (p.target ? `; target ${fmtDate(p.target)}` : "")})),
+    isActive(p) ? el("div",{}, el("div",{class:"k",text:"Responsible officer for this stage"}), el("div",{style:"font-weight:600",text: holderOf(p) || "Not assigned"})) : null,
+    isActive(p) && NEEDS_REASON(p.health) ? el("div",{}, el("div",{class:"k",text:"Reason for " + (p.health === "hold" ? "hold" : "delay")}), el("div",{class:"why" + (p.health === "hold" ? " hold" : ""),style:"margin:0"}, el("b",{text: p.delayReason ? REASON[p.delayReason] : "Not recorded"}), p.delayDetail ? ": " + p.delayDetail : "")) : null,
+    p.awaiting ? el("div",{}, el("div",{class:"k",text:"Awaiting"}), el("div",{text:p.awaiting})) : null,
+    p.next ? el("div",{}, el("div",{class:"k",text:"Next action"}), el("div",{text:p.next})) : null));
+  body.push(el("dl",{class:"facts",style:"margin:0"},
+    fact("User department", p.dept), fact("Category", p.category), fact("Procurement method", p.method), fact("Estimated value", naira(p.value)),
+    fact("Desk officer", p.officer), fact("Last updated", p.updatedAt ? `${ago(p.updatedAt)}` + (p.updatedBy && names[p.updatedBy] ? ` by ${names[p.updatedBy]}` : "") : "—")));
+  body.push(phasesView(p));
+  if (canWrite && !p._ex) body.push(updateForm(p));
+  else if (!p._ex && !canWrite) body.push(el("div",{class:"ro",text:"You have view access. Procurement officers update this record; ask the Procurement Department if something looks out of date."}));
+  const dates = p.stageDates || {};
+  body.push(el("div",{}, el("h3",{class:"dsec",text:"Stage history"}),
+    el("ol",{class:"tl"}, STAGES.map((s,i) => el("li",{class: i < p.stage ? "past" : i === p.stage ? "cur" : "future"},
+      el("span",{class:"b",text: i < p.stage ? "✓" : String(i+1)}),
+      el("div",{}, el("div",{class:"n",text:s.n}), (p.holders || {})[s.k] && i <= p.stage ? el("div",{class:"o",text:"Officer: " + p.holders[s.k]}) : null, el("div",{class:"p",text:s.sop})),
+      el("span",{class:"d",text: dates[s.k] ? fmtDate(dates[s.k]) : ""}))))));
+  const log = (p.log || []).slice().reverse();
+  body.push(el("div",{}, el("h3",{class:"dsec",text:"Updates"}),
+    log.length ? el("ul",{class:"log"}, log.map(e => el("li",{},
+      el("div",{class:"h",text:`${fmtDate(new Date(e.t).toISOString())} · ${names[e.by] || (p._ex ? "Desk officer" : "Officer")} · ${STAGES[e.stage]?.s || ""} · ${HEALTH[e.health] || ""}` + (e.holder ? ` · with ${e.holder}` : "")}),
+      e.reason ? el("div",{class:"t",text:"Reason: " + (REASON[e.reason] || e.reason) + (e.detail ? ": " + e.detail : "")}) : null,
+      e.note ? el("div",{class:"t",text:e.note}) : null))) : el("div",{class:"ro",text:"No updates logged yet."})));
+  if (canWrite && !p._ex) body.push(el("div",{style:"display:flex;gap:8px;flex-wrap:wrap"},
+    el("button",{class:"btn",text:"Edit project details",onclick:() => { drawerMode = "edit"; renderDrawer(p); }}),
+    canDelete ? el("button",{class:"btn danger",text:"Delete project",onclick:ev => askDelete(p, ev.currentTarget)}) : null));
+  shell(head, body);
+}
+function phasesView(p) {
+  const ph = phasesOf(p), s = phSum(p);
+  const edit = canWrite && !p._ex ? el("button",{class:"btn",type:"button",text: ph.length ? "Update phases & payments" : "Set up phases & payments",onclick:() => renderPhases(p)}) : null;
+  if (!ph.length) return el("div",{}, el("h3",{class:"dsec",text:"Phases & payments"}),
+    el("div",{class:"ro",text:"Delivered and paid in one go. If this contract is delivered or paid in phases, set up the phases so that a completed phase is not reported as a completed project."}),
+    edit ? el("div",{style:"margin-top:8px"}, edit) : null);
+  return el("div",{}, el("h3",{class:"dsec",text:"Phases & payments"}),
+    el("div",{class:"phs"},
+      ...ph.map((x,i) => el("div",{class:"ph"},
+        el("div",{class:"pn",text:`${i+1}. ${x.name || "Phase " + (i+1)}`}), el("div",{class:"pv",text:naira(x.value)}),
+        el("div",{class:"ps"}, el("span",{class:"pill " + (x.work === "done" ? "done" : x.work === "ip" ? "on" : "hold"),text:PH_WORK[x.work] || "Not started"}),
+          x.work === "done" ? el("span",{class:"pill " + (phPaid(x) ? "on" : "watch"),text: phPaid(x) ? "Paid" : num(x.paid) ? "Part paid" : "Awaiting payment"}) : num(x.paid) ? el("span",{class:"pill on",text:"Advance paid"}) : null),
+        el("div",{class:"pm",text:[x.doneOn ? "Completed " + fmtDate(x.doneOn) : "", num(x.paid) ? `Paid ${naira(x.paid)}` + (x.paidOn ? " on " + fmtDate(x.paidOn) : "") : "", x.payRef ? "Ref " + x.payRef : ""].filter(Boolean).join(" · ") || "No completion or payment recorded"}))),
+      el("div",{class:"ptot"}, el("span",{}, "Paid ", el("b",{text:naira(s.paid)}), " of ", el("b",{text:naira(s.value)})), el("span",{text:`${s.done} of ${s.n} phases completed · ${s.paidFull} fully paid`}))),
+    edit ? el("div",{style:"margin-top:8px"}, edit) : null);
+}
+function renderPhases(p) {
+  drawerMode = "phases";
+  let rows = phasesOf(p).map(x => Object.assign({}, x));
+  if (!rows.length) rows = [{id:"ph1", name:"Phase 1", value: p.value || 0, work:"ns", paid:0}];
+  const f = el("form",{class:"f"});
+  const read = () => { rows = rows.map((r,i) => ({id: r.id, name: f.querySelector("#ph-n"+i).value.trim(), value: Math.round(num(f.querySelector("#ph-v"+i).value.replace(/[^\d.]/g,""))), work: f.querySelector("#ph-w"+i).value,
+    doneOn: f.querySelector("#ph-d"+i).value || "", paid: Math.round(num(f.querySelector("#ph-p"+i).value.replace(/[^\d.]/g,""))), paidOn: f.querySelector("#ph-pd"+i).value || "", payRef: f.querySelector("#ph-r"+i).value.trim()})); };
+  const draw = () => {
+    const tot = rows.reduce((a,r) => a + num(r.value), 0);
+    f.replaceChildren(
+      el("div",{class:"ro",text:"List each phase, lot or milestone with its value. Mark a phase Completed when it is certified, and record each payment against it. The project can only be marked Completed when every phase is completed and paid."}),
+      ...rows.map((r,i) => el("div",{class:"pcard"},
+        el("div",{class:"ph-h"}, `Phase ${i+1}`, rows.length > 1 ? el("button",{class:"rm",type:"button",text:"Remove",onclick:() => { read(); rows.splice(i,1); draw(); }}) : null),
+        el("div",{class:"g2"},
+          el("label",{}, "Name *", el("input",{id:"ph-n"+i,value:r.name||"",maxlength:80,placeholder:"e.g. Batch 1 delivery, Mobilisation, Lot 2"})),
+          el("label",{}, "Value (₦)", el("input",{id:"ph-v"+i,inputmode:"numeric",value:r.value ? String(r.value) : "",placeholder:"e.g. 150000000"}))),
+        el("div",{class:"g2"},
+          el("label",{}, "Work status", el("select",{id:"ph-w"+i}, Object.entries(PH_WORK).map(([k,v]) => el("option",{value:k,text:v,selected:k===(r.work||"ns")})))),
+          el("label",{}, "Date completed / certified", el("input",{type:"date",id:"ph-d"+i,value:r.doneOn||""}))),
+        el("div",{class:"g2"},
+          el("label",{}, "Amount paid so far (₦)", el("input",{id:"ph-p"+i,inputmode:"numeric",value:r.paid ? String(r.paid) : "",placeholder:"0"})),
+          el("label",{}, "Date of last payment", el("input",{type:"date",id:"ph-pd"+i,value:r.paidOn||""}))),
+        el("label",{}, "Payment or certificate reference", el("input",{id:"ph-r"+i,value:r.payRef||"",maxlength:80,placeholder:"e.g. PV/2026/0412, IPC No. 2"})))),
+      el("div",{}, el("button",{class:"btn",type:"button",text:"+ Add phase",onclick:() => { read(); rows.push({id:"ph"+Date.now().toString(36), name:"", value:0, work:"ns", paid:0}); draw(); }})),
+      tot && num(p.value) && tot !== num(p.value) ? el("div",{class:"warn",text:`Phases add up to ${naira(tot)}; the project's estimated value is ${naira(p.value)}. Check the figures if the contract sum has changed.`}) : null,
+      el("div",{class:"err",id:"ph-err"}),
+      el("div",{class:"acts"}, el("button",{class:"btn",type:"button",text:"Cancel",onclick:() => { drawerMode = "view"; renderDrawer(data().find(x => x.id === p.id) || p); }}),
+        el("button",{class:"btn primary",type:"submit",id:"ph-save",text:"Save phases"})));
+  };
+  draw();
+  f.addEventListener("submit", async ev => {
+    ev.preventDefault(); read();
+    const err = f.querySelector("#ph-err");
+    const bad = rows.findIndex(r => !r.name);
+    if (bad >= 0) { err.textContent = `Give phase ${bad+1} a name.`; return; }
+    const over = rows.findIndex(r => num(r.value) > 0 && num(r.paid) > num(r.value));
+    if (over >= 0) { err.textContent = `Phase ${over+1}: the amount paid is more than its value. Check the figures.`; return; }
+    const noDate = rows.findIndex(r => r.work === "done" && !r.doneOn);
+    if (noDate >= 0) { err.textContent = `Phase ${noDate+1} is marked Completed. Add the date it was completed or certified.`; return; }
+    rows.forEach(r => { if (r.work !== "done") r.doneOn = ""; });
+    const prev = Object.fromEntries(phasesOf(p).map(x => [x.id, x]));
+    const lines = [];
+    rows.forEach(r => { const o = prev[r.id];
+      if (!o) lines.push(`Added phase: ${r.name}`);
+      if (r.work === "done" && (!o || o.work !== "done")) lines.push(`${r.name} completed (${fmtDate(r.doneOn)})`);
+      if (o && o.work === "done" && r.work !== "done") lines.push(`${r.name} reopened`);
+      if (num(r.paid) > num(o && o.paid)) lines.push(`Payment of ${naira(num(r.paid) - num(o && o.paid))} recorded for ${r.name}` + (r.payRef ? ` (${r.payRef})` : ""));
+    });
+    phasesOf(p).forEach(o => { if (!rows.some(r => r.id === o.id)) lines.push(`Removed phase: ${o.name}`); });
+    const s = phSum({phases: rows});
+    const patch = {phases: rows, updatedAt: Date.now(), updatedBy: myId || ""};
+    if (p.health === "done" && !(s.allDone && s.allPaid)) { patch.health = "on"; lines.push("Project reopened: not every phase is completed and paid"); }
+    patch.log = (p.log || []).concat([{t: Date.now(), by: myId || "", stage: p.stage, health: patch.health || p.health, note: lines.join("\n") || "Phases updated"}]).slice(-60);
+    const full = Object.assign({}, p, patch); delete full.id; delete full._ex;
+    await save(p.id, full, "Phases saved", f.querySelector("#ph-save"), true);
+  });
+  shell([el("div",{class:"eyebrow",style:"color:var(--muted)",text:"Phases & payments"}), el("h2",{text:p.title || "Project"})], [f]);
+}
+function updateForm(p) {
+  const f = el("form",{class:"f"});
+  const nextI = Math.min(p.stage + 1, STAGES.length - 1);
+  f.append(el("h3",{class:"dsec",text:"Post an update"}),
+    p.stage < STAGES.length - 1 && isActive(p) ? el("div",{class:"move"},
+      el("span",{}, "Ready to hand over? "),
+      el("button",{class:"btn",type:"button",text:`Send to stage ${nextI+1}: ${STAGES[nextI].s} →`,onclick:() => { stSel.value = String(nextI); hSel.value = "on"; sync(true); f.querySelector("#u-holder").focus(); }})) : null,
+    el("div",{class:"g2"},
+      el("label",{}, "Stage", el("select",{id:"u-stage"}, STAGES.map((s,i) => el("option",{value:i,text:`${i+1}. ${s.n}`,selected:i===p.stage})))),
+      el("label",{}, "Status", el("select",{id:"u-health"}, Object.entries(HEALTH).map(([k,v]) => el("option",{value:k,text:v,selected:k===p.health}))))),
+    el("label",{id:"u-holder-l"}, el("span",{id:"u-holder-t",text:"Responsible officer for this stage"}),
+      el("input",{id:"u-holder",value:holderOf(p),maxlength:100,list:"u-holder-list",placeholder:OFFICE_HINT[STAGES[p.stage].k]}),
+      el("span",{class:"hint",id:"u-holder-h"})),
+    el("datalist",{id:"u-holder-list"}, Array.from(new Set(Object.values(roster).concat(projects.map(holderOf)).filter(Boolean))).map(v => el("option",{value:v}))),
+    el("div",{class:"g2",id:"u-why"},
+      el("label",{}, "Reason *", el("select",{id:"u-reason"}, el("option",{value:"",text:"Choose a reason"}), REASONS.map(r => el("option",{value:r.k,text:r.n,selected:r.k===p.delayReason})))),
+      el("label",{}, "Details", el("input",{id:"u-detail",value:p.delayDetail||"",maxlength:160,placeholder:"e.g. Awaiting release from F&A since 2 Oct"}))),
+    el("div",{class:"g2"},
+      el("label",{}, "Date stage reached", el("input",{type:"date",id:"u-date",value:todayISO()})),
+      el("label",{}, "Target date for this stage", el("input",{type:"date",id:"u-target",value:p.target||""}))),
+    el("label",{}, "Awaiting (who or what is it waiting on?)", el("input",{id:"u-await",value:p.awaiting||"",maxlength:160,placeholder:"e.g. BPP Certificate of No Objection"})),
+    el("label",{}, "Next action", el("input",{id:"u-next",value:p.next||"",maxlength:160})),
+    el("label",{}, "Note for the record", el("textarea",{id:"u-note",maxlength:600,placeholder:"What changed? e.g. Bids opened 21 Oct; file sent to the Evaluation Sub-Committee."})),
+    el("div",{class:"err",id:"u-err"}),
+    el("div",{class:"acts"}, el("button",{class:"btn primary",type:"submit",id:"u-save",text:"Save update"})));
+  const stSel = f.querySelector("#u-stage"), hSel = f.querySelector("#u-health"), hIn = f.querySelector("#u-holder");
+  const dateLbl = f.querySelector("#u-date").parentElement;
+  const sync = (stageChanged) => {
+    const si = Number(stSel.value), moved = si !== p.stage, k = STAGES[si].k;
+    dateLbl.hidden = !moved;
+    f.querySelector("#u-holder-t").textContent = moved ? `Responsible officer for stage ${si+1}: ${STAGES[si].s} *` : "Responsible officer for this stage";
+    hIn.placeholder = roster[k] || OFFICE_HINT[k];
+    if (stageChanged) hIn.value = moved ? (roster[k] || "") : holderOf(p);
+    f.querySelector("#u-holder-h").textContent = moved ? (roster[k] ? "Filled from the stage owner list. Change it if someone else will handle this project." : "Name the officer or office that now holds the file.") : "";
+    f.querySelector("#u-why").hidden = !NEEDS_REASON(hSel.value);
+  };
+  stSel.addEventListener("change", () => sync(true)); hSel.addEventListener("change", () => sync(false)); sync(false);
+  f.addEventListener("submit", async ev => {
+    ev.preventDefault();
+    const err = f.querySelector("#u-err"); err.textContent = "";
+    const stage = Number(stSel.value), health = hSel.value, moved = stage !== p.stage;
+    const note = f.querySelector("#u-note").value.trim(), holder = hIn.value.trim();
+    const reason = NEEDS_REASON(health) ? f.querySelector("#u-reason").value : "";
+    const detail = NEEDS_REASON(health) ? f.querySelector("#u-detail").value.trim() : "";
+    if (moved && !holder) { err.textContent = "Name the responsible officer for the new stage, so executives know who holds the file."; hIn.focus(); return; }
+    if (NEEDS_REASON(health) && !reason) { err.textContent = `Choose a reason: ${HEALTH[health]} needs one so executives can see what is holding the project up.`; f.querySelector("#u-reason").focus(); return; }
+    const ps = phSum(p);
+    if (ps.n && health === "done" && !(ps.allDone && ps.allPaid)) { err.textContent = `This contract has ${ps.n} phases and only ${ps.paidFull} ${ps.paidFull === 1 ? "is" : "are"} completed and fully paid. Record the remaining phases under Phases & payments before marking the project Completed.`; return; }
+    if (ps.n && stage === STAGES.length - 1 && moved && !ps.allDone) { err.textContent = `Close-out needs every phase completed; ${ps.n - ps.done} of ${ps.n} ${ps.n - ps.done === 1 ? "is" : "are"} still open. Update Phases & payments first.`; return; }
+    if (reason === "other" && !detail) { err.textContent = "Add details for the reason \"Other\"."; f.querySelector("#u-detail").focus(); return; }
+    const patch = {stage, health, holder, delayReason: reason, delayDetail: detail, target: f.querySelector("#u-target").value || "", awaiting: f.querySelector("#u-await").value.trim(), next: f.querySelector("#u-next").value.trim(), updatedAt: Date.now(), updatedBy: myId || ""};
+    const dates = Object.assign({}, p.stageDates || {});
+    const holders = Object.assign({}, p.holders || {});
+    if (holder) holders[STAGES[stage].k] = holder;
+    if (moved) {
+      const d = f.querySelector("#u-date").value || todayISO();
+      dates[STAGES[stage].k] = d;
+      for (let i = stage + 1; i < STAGES.length; i++) { delete dates[STAGES[i].k]; delete holders[STAGES[i].k]; }
+      if (patch.target && dayNum(patch.target) < dayNum(d) && patch.target === p.target) patch.target = "";
+    }
+    if (health === "done" && stage === STAGES.length - 1 && !dates.close) dates.close = todayISO();
+    patch.stageDates = dates; patch.holders = holders;
+    const changed = moved || health !== p.health || note || holder !== holderOf(p) || reason !== (p.delayReason||"") || detail !== (p.delayDetail||"") || patch.target !== (p.target||"") || patch.awaiting !== (p.awaiting||"") || patch.next !== (p.next||"");
+    if (!changed) { err.textContent = "Nothing has changed yet. Change the stage, status or officer, or add a note."; return; }
+    const entry = {t: Date.now(), by: myId || "", stage, health, note};
+    if (moved || holder !== holderOf(p)) entry.holder = holder;
+    if (reason) { entry.reason = reason; if (detail) entry.detail = detail; }
+    patch.log = (p.log || []).concat([entry]).slice(-60);
+    const full = Object.assign({}, p, patch); delete full.id; delete full._ex;
+    await save(p.id, full, moved ? `Sent to ${STAGES[stage].s}${holder ? ", with " + holder : ""}` : "Update saved", f.querySelector("#u-save"), true);
+  });
+  return f;
+}
+function renderRoster() {
+  drawerMode = "roster"; openId = null;
+  const f = el("form",{class:"f roster"});
+  f.append(el("div",{class:"ro",text:"Set who normally holds the file at each stage. When an officer sends a project to the next stage, this name is filled in for them; they can change it for a particular project."}),
+    ...STAGES.map((s,i) => el("label",{}, `${i+1}. ${s.n}`, el("input",{id:"r-"+s.k,value:roster[s.k]||"",maxlength:100,placeholder:OFFICE_HINT[s.k]}))),
+    el("div",{class:"err",id:"r-err"}),
+    el("div",{class:"acts"}, el("button",{class:"btn",type:"button",text:"Cancel",onclick:closeDrawer}), el("button",{class:"btn primary",type:"submit",id:"r-save",text:"Save stage owners"})));
+  f.addEventListener("submit", async ev => {
+    ev.preventDefault();
+    if (!db) { toast("The board is not connected, so nothing was saved."); return; }
+    const holders = Object.fromEntries(STAGES.map(s => [s.k, f.querySelector("#r-"+s.k).value.trim()]));
+    const b = f.querySelector("#r-save"); b.disabled = true; b.textContent = "Saving…";
+    try { await db.collection("config").doc("roster").set({holders, updatedAt: Date.now(), updatedBy: myId || ""}); toast("Stage owners saved"); closeDrawer(); }
+    catch (e) { f.querySelector("#r-err").textContent = errMsg(e); b.disabled = false; b.textContent = "Try again"; }
+  });
+  shell([el("div",{class:"eyebrow",style:"color:var(--muted)",text:"Settings"}), el("h2",{text:"Stage owners"})], [f]);
+  document.body.style.overflow = "hidden";
+}
+function renderForm(p) {
+  const isNew = !p;
+  p = p || {stage:0, health:"on", category:"Goods", method:METHODS[0]};
+  const f = el("form",{class:"f"});
+  const sel = (id, opts, cur) => el("select",{id}, opts.map(o => el("option",{value:o,text:o,selected:o===cur})));
+  f.append(
+    el("label",{}, "Project title *", el("input",{id:"p-title",required:true,maxlength:160,value:p.title||"",placeholder:"e.g. Supply of laboratory equipment for NSI"})),
+    el("div",{class:"g2"},
+      el("label",{}, "Procurement reference", el("input",{id:"p-ref",maxlength:60,value:p.ref||"",placeholder:"e.g. NSDC/PROC/2026/014"})),
+      el("label",{}, "User department", sel("p-dept", DEPTS, p.dept))),
+    el("div",{class:"g2"},
+      el("label",{}, "Category", sel("p-cat", CATS, p.category)),
+      el("label",{}, "Procurement method", sel("p-method", METHODS, p.method))),
+    el("div",{class:"g2"},
+      el("label",{}, "Estimated value (₦)", el("input",{id:"p-value",inputmode:"numeric",value:p.value ? String(p.value) : "",placeholder:"e.g. 450000000"})),
+      el("label",{}, "Desk officer (overall)", el("input",{id:"p-officer",maxlength:80,value:p.officer||"",placeholder:"Procurement officer who owns the file"}))),
+    isNew ? el("div",{class:"g2"},
+      el("label",{}, "Current stage", el("select",{id:"p-stage"}, STAGES.map((s,i) => el("option",{value:i,text:`${i+1}. ${s.n}`})))),
+      el("label",{}, "Date stage reached", el("input",{type:"date",id:"p-date",value:todayISO()}))) : null,
+    isNew ? el("label",{}, "Responsible officer for this stage *", el("input",{id:"p-holder",maxlength:100,value:ownerFor(0),placeholder:OFFICE_HINT.plan})) : null,
+    isNew ? el("label",{}, "Awaiting", el("input",{id:"p-await",maxlength:160,placeholder:"Optional"})) : null,
+    el("div",{class:"err",id:"p-err"}),
+    el("div",{class:"acts"},
+      el("button",{class:"btn",type:"button",text:"Cancel",onclick:() => isNew ? closeDrawer() : (drawerMode = "view", renderDrawer(data().find(x => x.id === openId)))}),
+      el("button",{class:"btn primary",type:"submit",id:"p-save",text: isNew ? "Add to board" : "Save details"})));
+  f.addEventListener("submit", async ev => {
+    ev.preventDefault();
+    const title = f.querySelector("#p-title").value.trim();
+    const rawV = f.querySelector("#p-value").value.replace(/[^\d.]/g,"");
+    if (!title) { f.querySelector("#p-err").textContent = "Add a project title."; return; }
+    if (isNew && !f.querySelector("#p-holder").value.trim()) { f.querySelector("#p-err").textContent = "Name the responsible officer for the current stage."; f.querySelector("#p-holder").focus(); return; }
+    const base = {title, ref: f.querySelector("#p-ref").value.trim(), dept: f.querySelector("#p-dept").value, category: f.querySelector("#p-cat").value,
+      method: f.querySelector("#p-method").value, value: rawV ? Math.round(Number(rawV)) : 0, officer: f.querySelector("#p-officer").value.trim(),
+      updatedAt: Date.now(), updatedBy: myId || ""};
+    if (isNew) {
+      const stage = Number(f.querySelector("#p-stage").value), d = f.querySelector("#p-date").value || todayISO();
+      const dates = {}; dates[STAGES[stage].k] = d;
+      const holder = f.querySelector("#p-holder").value.trim(), holders = {}; holders[STAGES[stage].k] = holder;
+      Object.assign(base, {stage, health:"on", stageDates: dates, holder, holders, delayReason:"", delayDetail:"", target:"", awaiting: f.querySelector("#p-await").value.trim(), next:"", createdAt: Date.now(), createdBy: myId || "",
+        log:[{t: Date.now(), by: myId || "", stage, health:"on", holder, note:"Added to the board."}]});
+      await save(null, base, "Project added", f.querySelector("#p-save"));
+    } else {
+      await save(p.id, base, "Details saved", f.querySelector("#p-save"));
+    }
+  });
+  if (isNew) f.querySelector("#p-stage").addEventListener("change", e => { const k = STAGES[Number(e.target.value)].k, h = f.querySelector("#p-holder"); h.value = roster[k] || ""; h.placeholder = OFFICE_HINT[k]; });
+  shell([el("div",{class:"eyebrow",style:"color:var(--muted)",text: isNew ? "New project" : "Edit details"}), el("h2",{text: isNew ? "Add a procurement project" : (p.title || "Project")})], [f]);
+  setTimeout(() => f.querySelector("#p-title").focus(), 30);
+}
+function askDelete(p, btn) {
+  const box = el("div",{class:"confirm"},
+    el("div",{text:`Delete “${p.title}” from the board? Its history is removed for everyone. To keep the record, set the status to Cancelled instead.`}),
+    el("div",{style:"display:flex;gap:8px;flex-wrap:wrap"},
+      el("button",{class:"btn danger",text:"Delete for everyone",onclick:async () => { try { await db.collection("projects").doc(p.id).delete(); toast("Project deleted"); closeDrawer(); } catch(e) { toast(errMsg(e)); } }}),
+      el("button",{class:"btn",text:"Keep it",onclick:() => box.remove()})));
+  btn.parentElement.after(box);
+}
+
+// ---- writes
+let busy = new Set();
+function errMsg(e) {
+  if (e && e.code === "invalid_argument") { canWrite = false; renderAll(); return "You have view access, so this change was not saved."; }
+  if (e && e.code === "not_found") return "This project has been deleted by an administrator, so the change was not saved.";
+  if (e && e.code === "quota_exceeded") return "The board is full. Delete old cancelled projects, then try again.";
+  if (e && e.code === "resource_exhausted") return "Too many saves at once. Wait a moment and try again.";
+  return "Could not save. Check your connection and try again.";
+}
+async function save(id, body, okMsg, btn, replace) {
+  const write = () => id ? (replace ? db.collection("projects").doc(id).set(body) : db.collection("projects").doc(id).update(body)) : db.collection("projects").add(body);
+  if (!db) { toast("The board is not connected, so nothing was saved."); return; }
+  const key = id || "new";
+  if (busy.has(key)) return; busy.add(key);
+  if (btn) { btn.disabled = true; btn.textContent = "Saving…"; }
+  try {
+    const ref = await write(); if (!id && ref) openId = ref.id;
+    toast(okMsg); drawerMode = "view";
+    const p = projects.find(x => x.id === openId); if (p) renderDrawer(p); else closeDrawer();
+  } catch (e) {
+    if (e && e.code === "unavailable") { await new Promise(r => setTimeout(r, 600 + Math.random()*600)); try { await write(); toast(okMsg); closeDrawer(); busy.delete(key); return; } catch(e2) { e = e2; } }
+    toast(errMsg(e));
+    if (btn) { btn.disabled = false; btn.textContent = "Try again"; }
+  } finally { busy.delete(key); }
+}
+let toastT;
+function toast(msg) { clearTimeout(toastT); $("#toastRoot").replaceChildren(el("div",{class:"toast",role:"status",text:msg})); toastT = setTimeout(() => $("#toastRoot").replaceChildren(), 3200); }
+
+// ---- names
+async function resolveNames() {
+  if (!user) return;
+  const ids = new Set();
+  for (const p of projects) { if (p.updatedBy) ids.add(p.updatedBy); for (const e of p.log || []) if (e.by) ids.add(e.by); }
+  if (!ids.size) return;
+  try { const ps = await user.profiles([...ids]); let changed = false; for (const [id, pr] of Object.entries(ps)) { const n = pr.name || ""; if (names[id] !== n) { names[id] = n; changed = true; } } if (changed && openId && drawerMode === "view") renderAll(); } catch (e) {}
+}
+
+// ---- examples (in memory only; never written to the store)
+function buildExamples() {
+  const t = dayNum(todayISO()), iso = n => new Date((t - n)*864e5).toISOString().slice(0,10), ms = n => Date.now() - n*864e5;
+  const mk = (i, o) => Object.assign({id:"ex"+i, _ex:true, log:[]}, o);
+  const sd = (stage, starts) => Object.fromEntries(starts.map((d,i) => [STAGES[stage - starts.length + 1 + i].k, iso(d)]));
+  return [
+    mk(1,{holder:"Secretary, Tenders Board",holders:{eval:"Chair, Bid Evaluation Sub-Committee",tb:"Secretary, Tenders Board"},delayReason:"tb",delayDetail:"No sitting scheduled since BER submitted",ref:"EXAMPLE/2026/001",title:"Supply of cane planting materials for outgrower scheme",dept:"PDES",category:"Goods",method:"Open Competitive Bidding",value:640e6,officer:"Desk officer A",stage:5,health:"watch",target:iso(-3),awaiting:"Tenders Board meeting date",next:"Present BER to Tenders Board",stageDates:sd(5,[96,80,52,49,30,9]),updatedAt:ms(2),log:[{t:ms(30),stage:4,health:"on",note:"Evaluation sub-committee constituted."},{t:ms(9),stage:5,health:"watch",note:"BER submitted; Tenders Board sitting not yet scheduled."}]}),
+    mk(2,{holder:"Head, Bid Evaluation & Award",holders:{tb:"Secretary, Tenders Board",clear:"Head, Bid Evaluation & Award"},delayReason:"ext_appr",delayDetail:"BPP queried the engineer's estimate",ref:"EXAMPLE/2026/002",title:"Construction of NSI training workshop, Ilorin",dept:"NSI",category:"Works",method:"Open Competitive Bidding",value:2.35e9,officer:"Desk officer B",stage:6,health:"late",target:iso(6),awaiting:"BPP Certificate of No Objection",next:"Follow up with BPP review desk",stageDates:sd(6,[150,120,95,88,70,45,31]),updatedAt:ms(4),log:[{t:ms(31),stage:6,health:"on",note:"No-objection request submitted to BPP."},{t:ms(4),stage:6,health:"late",note:"BPP queried the engineer's estimate; response sent."}]}),
+    mk(3,{holder:"Head, Solicitation & Tendering",ref:"EXAMPLE/2026/003",title:"Sugar sector investment feasibility study",dept:"SPM",category:"Services",method:"Consultancy (QCBS / QBS)",value:185e6,officer:"Desk officer C",stage:2,health:"on",target:iso(-18),awaiting:"Expressions of interest (closes in 18 days)",next:"Shortlist consultants",stageDates:sd(2,[40,25,12]),updatedAt:ms(1)}),
+    mk(4,{holder:"Contract Manager",ref:"EXAMPLE/2026/004",title:"Fleet of utility vehicles for field monitoring",phases:[{id:"a",name:"Mobilisation advance (15%)",value:63e6,work:"done",doneOn:iso(70),paid:63e6,paidOn:iso(66),payRef:"PV/2026/0311"},{id:"b",name:"Batch 1: 6 vehicles",value:178.5e6,work:"done",doneOn:iso(20),paid:0,payRef:"Delivery cert. 01"},{id:"c",name:"Batch 2: 6 vehicles",value:178.5e6,work:"ip",paid:0}],dept:"HR & General Services",category:"Goods",method:"Open Competitive Bidding",value:420e6,officer:"Desk officer D",stage:8,health:"on",target:iso(-40),awaiting:"Payment for Batch 1; delivery of Batch 2",next:"Follow up Batch 1 payment with F&A",stageDates:sd(8,[200,170,150,140,120,105,90,70,41]),updatedAt:ms(6)}),
+    mk(5,{holder:"User department (SPM)",delayReason:"user",delayDetail:"TOR sign-off pending for 4 weeks",ref:"EXAMPLE/2026/005",title:"ERP and e-procurement integration",dept:"SPM",category:"Services",method:"Selective / Restricted Tendering",value:310e6,officer:"Desk officer E",stage:1,health:"watch",target:iso(5),awaiting:"User department sign-off on TOR",next:"Peer review of specification",stageDates:sd(1,[60,33]),updatedAt:ms(19)}),
+    mk(6,{holder:"Secretary, Bid Opening",ref:"EXAMPLE/2026/006",title:"Office stationery and consumables framework",dept:"HR & General Services",category:"Goods",method:"Framework Call-off",value:48e6,officer:"Desk officer F",stage:3,health:"on",target:iso(-2),awaiting:"Bid opening on deadline day",next:"Constitute evaluation sub-committee",stageDates:sd(3,[45,30,22,1]),updatedAt:ms(1)}),
+    mk(7,{holder:"Head, Contract Management",ref:"EXAMPLE/2026/007",title:"Soil testing equipment for estate development",phases:[{id:"a",name:"Supply",value:30e6,work:"done",doneOn:iso(30),paid:30e6,paidOn:iso(20)},{id:"b",name:"Installation and training",value:6e6,work:"done",doneOn:iso(12),paid:6e6,paidOn:iso(8)}],dept:"PDES",category:"Goods",method:"Request for Quotation",value:36e6,officer:"Desk officer G",stage:9,health:"done",target:"",awaiting:"",next:"",stageDates:sd(9,[140,120,100,95,85,75,70,60,40,8]),updatedAt:ms(8)}),
+    mk(8,{holder:"Chair, Bid Evaluation Sub-Committee",delayReason:"funds",delayDetail:"Budget release from Finance",ref:"EXAMPLE/2026/008",title:"Annual audit of outgrower loan scheme",dept:"Finance & Accounts",category:"Services",method:"Consultancy (QCBS / QBS)",value:95e6,officer:"Desk officer H",stage:4,health:"hold",target:iso(10),awaiting:"Budget release from Finance",next:"Resume evaluation on release",stageDates:sd(4,[110,90,70,62,50]),updatedAt:ms(11)})
+  ];
+}
+
+// ---- wiring
+$("#q").addEventListener("input", e => { ui.q = e.target.value; renderRows(); $("#count").textContent; store.set("ui",{q:ui.q,health:ui.health,dept:ui.dept,cat:ui.cat,sort:ui.sort}); });
+$("#fHealth").addEventListener("change", e => { ui.health = e.target.value; renderAll(); });
+$("#fDept").addEventListener("change", e => { ui.dept = e.target.value; renderAll(); });
+$("#fCat").addEventListener("change", e => { ui.cat = e.target.value; renderAll(); });
+document.querySelectorAll(".rhead button").forEach(b => b.addEventListener("click", () => { ui.sort = b.dataset.sort; renderAll(); }));
+$("#addBtn").addEventListener("click", () => openDrawer(null, "new"));
+$("#rosterBtn").addEventListener("click", () => renderRoster());
+$("#exHide").addEventListener("click", () => { showExamples = false; renderAll(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && drawerMode) closeDrawer(); });
+$("#drawerRoot").addEventListener("input", () => { drawerDirty = true; });
+
+examples = buildExamples();
+renderAll();
+
+function setLive(on, txt) { live = on; $("#liveDot").classList.toggle("off", !on); $("#liveTxt").textContent = txt; }
+
+async function boot() {
+  const c = window.claude;
+  if (!c || !c.use) { showExamples = false; setLive(false, "Board could not load. Reload the page."); renderAll(); return; }
+  try { [db, user] = await Promise.all([c.use("db"), c.use("user")]); } catch (e) { db = null; }
+  if (!db) { signedOut = true; showExamples = false; setLive(false, "Not signed in"); renderAll(); return; }
+  if (user) {
+    try { myId = await user.id(); } catch (e) {}
+    let w = null; try { w = await user.can("data.write"); } catch (e) {}
+    canWrite = w !== false;
+    try { canDelete = await user.canEdit(); } catch (e) {}
+  } else canWrite = true;
+  renderAll();
+  let first = true;
+  db.collection("projects").onSnapshot(snap => {
+    projects = snap.docs.map(d => Object.assign({id: d.id}, d.data()))
+      .map(p => Object.assign({}, p, {stage: Math.min(9, Math.max(0, Number(p.stage)||0)), health: HEALTH[p.health] ? p.health : "on"}));
+    if (projects.length) showExamples = false;
+    else if (first && !canWrite) showExamples = false;
+    first = false;
+    setLive(true, "Live · updated " + new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}));
+    renderAll(); resolveNames();
+  }, err => { setLive(false, "Connection lost. Retrying…"); });
+  window.addEventListener("pab:checked", () => { if (live) setLive(true, "Live · checked " + new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})); });
+  db.collection("config").doc("roster").onSnapshot(snap => {
+    const h = snap.exists ? (snap.data() || {}).holders : null;
+    roster = h && typeof h === "object" ? Object.fromEntries(Object.entries(h).filter(([k, v]) => typeof v === "string" && v)) : {};
+    if (drawerMode !== "roster") renderAll();
+  }, () => {});
+}
+boot();
+})();
+</script>
+
+</body>
+</html>
